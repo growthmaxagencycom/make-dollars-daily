@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Make Dollars Daily - Watch Ads</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <script
+        src="https://libtl.com/sdk.js"
+        data-zone="12520824"
+        data-sdk="show_12520824">
+    </script>
+
+    <style>
+        body {
+            background: #101827;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 18px;
+            max-width: 400px;
+            margin: auto;
+        }
+
+        button {
+            background: #16a34a;
+            color: white;
+            padding: 16px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+    <h1>💰 Make Dollars Daily</h1>
+
+    <h2>📺 Watch Advertisements</h2>
+
+    <p>Watch an advertisement and earn rewards.</p>
+
+    <button id="watchAdButton" onclick="watchAd()">
+        Watch Advertisement
+    </button>
+
+    <p id="adStatus">Ready to watch?</p>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+async function watchAd() {
+    const button = document.getElementById("watchAdButton");
+    const status = document.getElementById("adStatus");
+
+    if (typeof window.show_12520824 !== "function") {
+        status.innerText = "Advertisement is loading. Try again shortly.";
+        return;
+    }
+
+    button.disabled = true;
+    status.innerText = "Loading advertisement...";
+
+    try {
+        const ymid = "test_" + Date.now();
+
+        const result = await show_12520824({
+            ymid: ymid,
+            requestVar: "watch_ads"
+        });
+
+        if (result?.reward_event_type === "valued") {
+            status.innerText = "✅ Monetag confirmed a valued ad event!";
+        } else {
+            status.innerText = "Ad closed, but no qualifying reward was confirmed.";
+        }
+
+    } catch (error) {
+        status.innerText = "Advertisement unavailable. Try again later.";
+    }
+
+    button.disabled = false;
+}
+</script>
+
+</body>
+</html>
