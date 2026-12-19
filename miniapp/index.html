@@ -1,18 +1,15 @@
 <!DOCTYPE html>
-<html>
-<head> 
-    <script src="https://libtl.com/sdk.js"
-        data-zone="12520824"
-        data-sdk="show_12520824"></script>
-
-    
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>Make Dollars Daily - Watch Ads</title>
 
+    <!-- Telegram SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
+    <!-- Monetag SDK: Load ONLY once -->
     <script
         src="https://libtl.com/sdk.js"
         data-zone="12520824"
@@ -49,15 +46,15 @@
 
         button:disabled {
             opacity: 0.5;
+            cursor: not-allowed;
         }
     </style>
-
-<script src="https://libtl.com/sdk.js" data-zone="12520824" data-sdk="show_12520824"></script>
 </head>
 
 <body>
 
 <div class="card">
+
     <h1>💰 Make Dollars Daily</h1>
 
     <h2>📺 Watch Advertisements</h2>
@@ -69,19 +66,23 @@
     </button>
 
     <p id="adStatus">Ready to watch?</p>
+
 </div>
 
 <script>
+
 const tg = window.Telegram.WebApp;
+
 tg.ready();
 tg.expand();
 
 async function watchAd() {
+
     const button = document.getElementById("watchAdButton");
     const status = document.getElementById("adStatus");
 
     if (typeof window.show_12520824 !== "function") {
-        status.innerText = "Advertisement is loading. Try again shortly.";
+        status.innerText = "Advertisement is loading. Please try again.";
         return;
     }
 
@@ -89,25 +90,46 @@ async function watchAd() {
     status.innerText = "Loading advertisement...";
 
     try {
-        const ymid = "test_" + Date.now();
 
-        const result = await show_12520824({
+        const ymid = "ad_" + Date.now() + "_" +
+            Math.random().toString(36).substring(2, 9);
+
+        const result = await window.show_12520824({
             ymid: ymid,
             requestVar: "watch_ads"
         });
 
         if (result?.reward_event_type === "valued") {
-            status.innerText = "✅ Monetag confirmed a valued ad event!";
+
+            status.innerText =
+                "✅ Advertisement verified! Reward confirmation received.";
+
+        } else if (result?.reward_event_type === "non_valued") {
+
+            status.innerText =
+                "Advertisement completed, but this event was not monetized.";
+
         } else {
-            status.innerText = "Ad closed, but no qualifying reward was confirmed.";
+
+            status.innerText =
+                "Advertisement closed. No reward confirmation received.";
+
         }
 
     } catch (error) {
-        status.innerText = "Advertisement unavailable. Try again later.";
-    }
 
-    button.disabled = false;
+        console.error("Monetag error:", error);
+
+        status.innerText =
+            "Advertisement unavailable. Please try again later.";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
 }
+
 </script>
 
 </body>
