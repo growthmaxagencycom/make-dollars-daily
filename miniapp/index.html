@@ -6,10 +6,9 @@
 
     <title>Make Dollars Daily - Watch Ads</title>
 
-    <!-- Telegram SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <!-- Monetag SDK: Load ONLY once -->
+    <!-- Monetag SDK -->
     <script
         src="https://libtl.com/sdk.js"
         data-zone="12520824"
@@ -17,36 +16,85 @@
     </script>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
+            min-height: 100vh;
             background: #101827;
-            color: white;
+            color: #ffffff;
             font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 40px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
 
         .card {
             background: #1e293b;
-            padding: 30px;
-            border-radius: 18px;
-            max-width: 400px;
-            margin: auto;
+            width: 100%;
+            max-width: 420px;
+            padding: 35px 25px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            font-size: 19px;
+            color: #4ade80;
+            margin-top: 25px;
+        }
+
+        p {
+            color: #cbd5e1;
+            line-height: 1.6;
         }
 
         button {
             background: #16a34a;
             color: white;
-            padding: 16px 25px;
             border: none;
-            border-radius: 10px;
+            padding: 17px;
+            border-radius: 12px;
             font-size: 17px;
-            cursor: pointer;
+            font-weight: bold;
             width: 100%;
+            cursor: pointer;
+            margin-top: 20px;
         }
 
         button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+        }
+
+        #adStatus {
+            margin-top: 22px;
+            font-size: 14px;
+            min-height: 45px;
+        }
+
+        .reward {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .back {
+            background: #334155;
+            margin-top: 12px;
         }
     </style>
 </head>
@@ -55,17 +103,26 @@
 
 <div class="card">
 
-    <h1>💰 Make Dollars Daily</h1>
+    <div class="logo">💰</div>
+
+    <h1>Make Dollars Daily</h1>
 
     <h2>📺 Watch Advertisements</h2>
 
-    <p>Watch an advertisement and earn rewards.</p>
+    <p>
+        Watch eligible advertisements and earn
+        rewards in your wallet.
+    </p>
 
-    <button id="watchAdButton" onclick="watchAd()">
-        Watch Advertisement
+    <button id="watchAdButton" disabled>
+        Loading Advertisement System...
     </button>
 
-    <p id="adStatus">Ready to watch?</p>
+    <p id="adStatus">Initializing...</p>
+
+    <button class="back" onclick="goBack()">
+        ← Back to Telegram
+    </button>
 
 </div>
 
@@ -76,43 +133,129 @@ const tg = window.Telegram.WebApp;
 tg.ready();
 tg.expand();
 
-async function watchAd() {
+const button = document.getElementById("watchAdButton");
+const statusText = document.getElementById("adStatus");
 
-    const button = document.getElementById("watchAdButton");
-    const status = document.getElementById("adStatus");
+const ZONE_FUNCTION = "show_12520824";
 
-    if (typeof window.show_12520824 !== "function") {
-        status.innerText = "Advertisement is loading. Please try again.";
+let sdkReady = false;
+let adInProgress = false;
+
+function setStatus(message) {
+    statusText.innerText = message;
+}
+
+// Wait until Monetag SDK is available.
+function checkSDK() {
+
+    if (typeof window[ZONE_FUNCTION] === "function") {
+
+        sdkReady = true;
+
+        button.disabled = false;
+        button.innerText = "▶ WATCH ADVERTISEMENT";
+
+        setStatus("Ready! Tap the button to watch an ad.");
+
+        return true;
+    }
+
+    return false;
+}
+
+// Retry SDK detection.
+let attempts = 0;
+
+const sdkTimer = setInterval(() => {
+
+    attempts++;
+
+    if (checkSDK()) {
+        clearInterval(sdkTimer);
         return;
     }
 
+    if (attempts >= 20) {
+
+        clearInterval(sdkTimer);
+
+        button.disabled = true;
+
+        setStatus(
+            "Advertisement system unavailable. " +
+            "Please check your internet connection and try again."
+        );
+    }
+
+}, 1000);
+
+
+// Watch advertisement.
+async function watchAd() {
+
+    if (!sdkReady || adInProgress) {
+        return;
+    }
+
+    if (!tg.initData) {
+
+        setStatus(
+            "Please open this application through Telegram."
+        );
+
+        return;
+    }
+
+    adInProgress = true;
     button.disabled = true;
-    status.innerText = "Loading advertisement...";
+
+    button.innerText = "LOADING ADVERTISEMENT...";
+
+    setStatus("Please wait while your advertisement loads.");
+
+    const ymid = "ad_" +
+        Date.now() + "_" +
+        Math.random().toString(36).substring(2, 10);
 
     try {
 
-        const ymid = "ad_" + Date.now() + "_" +
-            Math.random().toString(36).substring(2, 9);
+        const result = await window[ZONE_FUNCTION]({
 
-        const result = await window.show_12520824({
+            type: "end",
+
             ymid: ymid,
-            requestVar: "watch_ads"
+
+            requestVar: "watch_ads",
+
+            timeout: 15
+
         });
 
-        if (result?.reward_event_type === "valued") {
+        console.log("Monetag result:", result);
 
-            status.innerText =
-                "✅ Advertisement verified! Reward confirmation received.";
+        if (result && result.reward_event_type === "valued") {
 
-        } else if (result?.reward_event_type === "non_valued") {
+            setStatus(
+                "✅ Monetag confirmed a valued advertisement! " +
+                "Your reward is being processed."
+            );
 
-            status.innerText =
-                "Advertisement completed, but this event was not monetized.";
+            statusText.classList.add("reward");
+
+        } else if (
+            result &&
+            result.reward_event_type === "non_valued"
+        ) {
+
+            setStatus(
+                "Advertisement completed, but this view was not monetized."
+            );
 
         } else {
 
-            status.innerText =
-                "Advertisement closed. No reward confirmation received.";
+            setStatus(
+                "Advertisement closed. No reward confirmation received."
+            );
 
         }
 
@@ -120,13 +263,28 @@ async function watchAd() {
 
         console.error("Monetag error:", error);
 
-        status.innerText =
-            "Advertisement unavailable. Please try again later.";
+        setStatus(
+            "Advertisement unavailable: " +
+            (error.message || "Please try again later.")
+        );
 
     } finally {
 
-        button.disabled = false;
+        adInProgress = false;
 
+        button.disabled = false;
+        button.innerText = "▶ WATCH ANOTHER AD";
+    }
+}
+
+button.addEventListener("click", watchAd);
+
+function goBack() {
+
+    if (tg.close) {
+        tg.close();
+    } else {
+        window.history.back();
     }
 }
 
